@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEOと従業員の給与格差</title>
+<meta name="description" content="日本・米国・英国・フランス・ドイツ・カナダの最新調査から、CEOと一般従業員の給与格差を可視化する。">
+</head>
+<body>
+<!-- ARTIFACT-BODY-START -->
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f8f8f5;
+    --surface: #fcfcfb;
+    --text-1: #16181d;
+    --text-2: #52514e;
+    --muted: #898781;
+    --brand: #1e3a6e;
+    --series: #2a78d6;
+    --series-strong: #1c5cab;
+    --worker: #16181d;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --chip-bg: rgba(42, 120, 214, 0.09);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --text-1: #f4f4f0;
+      --text-2: #c3c2b7;
+      --muted: #898781;
+      --brand: #9db4dd;
+      --series: #3987e5;
+      --series-strong: #5598e7;
+      --worker: #f4f4f0;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --chip-bg: rgba(57, 135, 229, 0.14);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --text-1: #f4f4f0;
+    --text-2: #c3c2b7;
+    --muted: #898781;
+    --brand: #9db4dd;
+    --series: #3987e5;
+    --series-strong: #5598e7;
+    --worker: #f4f4f0;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --chip-bg: rgba(57, 135, 229, 0.14);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --font-body: -apple-system, "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", Meiryo, sans-serif;
+    --font-display: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", YuMincho, "BIZ UDPMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--page);
+    color: var(--text-1);
+    font-family: var(--font-body);
+    font-size: 15.5px;
+    line-height: 1.85;
+    font-feature-settings: "palt";
+    letter-spacing: 0.015em;
+  }
+
+  a { color: var(--brand); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--series); outline-offset: 2px; border-radius: 2px; }
+
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 0 22px; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; padding: 72px 0 30px; }
+  .hero .eyebrow {
+    font-size: 12px; letter-spacing: 0.22em; color: var(--brand);
+    text-transform: uppercase; margin-bottom: 26px;
+  }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(30px, 5.4vw, 52px);
+    line-height: 1.42;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+    max-width: 21em;
+  }
+  .hero .lede {
+    margin-top: 22px; max-width: 40em; color: var(--text-2); font-size: 15.5px;
+  }
+  .tategaki {
+    position: absolute; top: 76px; right: 0;
+    writing-mode: vertical-rl; font-family: var(--font-display);
+    font-size: 13px; letter-spacing: 0.34em; color: var(--muted);
+    border-right: 1px solid var(--axis); padding-right: 10px; height: 14em;
+  }
+  @media (max-width: 900px) { .tategaki { display: none; } }
+
+  /* ---------- waffle (signature) ---------- */
+  .waffle-card {
+    margin-top: 44px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 26px 26px 30px;
+  }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+  .tab {
+    font-family: var(--font-body); font-size: 13.5px; letter-spacing: 0.03em;
+    color: var(--text-2); background: none; border: 1px solid var(--border);
+    border-radius: 999px; padding: 7px 15px; cursor: pointer; line-height: 1;
+  }
+  .tab:hover { border-color: var(--axis); color: var(--text-1); }
+  .tab[aria-pressed="true"] {
+    background: var(--chip-bg); border-color: var(--series);
+    color: var(--text-1); font-weight: 600;
+  }
+  .readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 22px; }
+  .readout .big {
+    font-size: clamp(42px, 6vw, 60px); font-weight: 700; line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .readout .big small { font-size: 0.42em; font-weight: 600; letter-spacing: 0.04em; margin-left: 2px; }
+  .readout .days {
+    font-size: 13px; color: var(--text-2); background: var(--chip-bg);
+    border-radius: 999px; padding: 5px 13px; line-height: 1.5; white-space: nowrap;
+  }
+  .readout-sub { margin-top: 6px; font-size: 13.5px; color: var(--text-2); }
+  .waffle-note { margin-top: 14px; font-size: 12.5px; color: var(--muted); min-height: 1.5em; }
+
+  .field { display: flex; gap: 34px; margin-top: 26px; align-items: flex-start; }
+  .fg { display: flex; flex-direction: column; gap: 10px; }
+  .fg .fg-label { font-size: 12px; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
+  .fg-ceo { flex: 1; min-width: 0; }
+  .grid-sq { display: grid; grid-template-columns: repeat(auto-fill, 13px); gap: 3px; }
+  .sq { width: 13px; height: 13px; border-radius: 2.5px; background: var(--series); }
+  .sq.worker { background: var(--worker); }
+  @media (prefers-reduced-motion: no-preference) {
+    .sq.anim { animation: pop 0.28s both; animation-delay: var(--d, 0ms); }
+    @keyframes pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+  }
+  .field-caption { margin-top: 18px; font-size: 12.5px; color: var(--muted); }
+  @media (max-width: 560px) { .field { gap: 22px; } }
+
+  /* ---------- sections ---------- */
+  section.block { margin-top: 92px; }
+  .sec-head { border-top: 1px solid var(--axis); padding-top: 18px; }
+  .sec-head .kanji {
+    display: inline-block; font-size: 12px; letter-spacing: 0.3em;
+    color: var(--brand); margin-bottom: 12px;
+  }
+  .sec-head h2 {
+    font-family: var(--font-display); font-weight: 600;
+    font-size: clamp(21px, 3.2vw, 27px); line-height: 1.5; letter-spacing: 0.02em;
+    text-wrap: balance;
+  }
+  .sec-head .desc { margin-top: 12px; max-width: 42em; color: var(--text-2); font-size: 14.5px; }
+
+  figure.chart {
+    margin-top: 30px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px; padding: 22px 20px 16px;
+  }
+  figure.chart figcaption {
+    margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--grid);
+    font-size: 12px; color: var(--muted); line-height: 1.7;
+  }
+  .plot { width: 100%; }
+  .plot svg { display: block; width: 100%; height: auto; }
+
+  /* svg roles */
+  .svg-grid   { stroke: var(--grid); stroke-width: 1; }
+  .svg-axis   { stroke: var(--axis); stroke-width: 1; }
+  .svg-bar    { fill: var(--series); }
+  .svg-line   { stroke: var(--series); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .svg-wash   { fill: var(--series); opacity: 0.08; }
+  .svg-dot    { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
+  .svg-stick  { stroke: var(--series); stroke-width: 2; stroke-linecap: round; }
+  .t-ink      { fill: var(--text-1); }
+  .t-sub      { fill: var(--text-2); }
+  .t-muted    { fill: var(--muted); }
+  .num        { font-variant-numeric: tabular-nums; }
+  .hit        { fill: transparent; cursor: default; }
+  .row-hover .svg-bar { fill: var(--series-strong); }
+  .crosshair  { stroke: var(--axis); stroke-width: 1; }
+
+  /* ---------- tooltip ---------- */
+  #tt {
+    position: fixed; z-index: 50; max-width: 300px;
+    background: var(--surface); color: var(--text-1);
+    border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+    padding: 10px 13px; font-size: 12.5px; line-height: 1.7;
+    pointer-events: none; visibility: hidden;
+  }
+  #tt .tt-v { font-size: 16px; font-weight: 700; }
+  #tt .tt-t { font-weight: 600; }
+  #tt .tt-s { color: var(--text-2); }
+  #tt .tt-m { color: var(--muted); font-size: 11.5px; }
+
+  /* ---------- stat tiles ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; margin-top: 30px; }
+  .tile {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px 20px 18px;
+  }
+  .tile .t-label { font-size: 12.5px; color: var(--text-2); line-height: 1.6; }
+  .tile .t-value { font-size: 34px; font-weight: 700; line-height: 1.25; margin-top: 8px; }
+  .tile .t-value small { font-size: 0.5em; font-weight: 600; margin-left: 1px; }
+  .tile .t-note { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.65; }
+  .prose { margin-top: 26px; max-width: 42em; color: var(--text-2); font-size: 14.5px; }
+
+  /* ---------- table & notes ---------- */
+  .tbl-wrap { margin-top: 30px; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  table.data { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13px; }
+  table.data caption { text-align: left; padding: 16px 18px 4px; font-weight: 600; font-size: 13.5px; }
+  table.data th, table.data td { text-align: left; padding: 10px 18px; border-top: 1px solid var(--grid); vertical-align: top; line-height: 1.7; }
+  table.data thead th { border-top: none; color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; }
+  table.data td.r { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  table.data td.src { color: var(--text-2); }
+
+  details.mini { margin-top: 18px; font-size: 13px; color: var(--text-2); }
+  details.mini summary { cursor: pointer; font-weight: 600; color: var(--text-1); }
+  details.mini table { margin-top: 12px; border-collapse: collapse; }
+  details.mini th, details.mini td { padding: 4px 18px 4px 0; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; text-align: left; }
+
+  ol.notes { margin: 26px 0 0 1.4em; max-width: 46em; font-size: 13.5px; color: var(--text-2); }
+  ol.notes li { margin-bottom: 10px; }
+  ul.sources { margin: 20px 0 0 1.4em; font-size: 13.5px; color: var(--text-2); }
+  ul.sources li { margin-bottom: 7px; }
+
+  footer.site {
+    margin-top: 100px; border-top: 1px solid var(--axis);
+    padding: 26px 0 60px; font-size: 12.5px; color: var(--muted); line-height: 1.9;
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="hero">
+    <p class="tategaki">給与格差の見える化</p>
+    <p class="eyebrow">CEO報酬の国際比較 2024–2025</p>
+    <h1>社長の1年は、<br>働く人の何年分か。</h1>
+    <p class="lede">米国の大企業CEOの平均報酬は、働く人の賃金中央値の312倍(2025年)。同じ物差しは国によって大きく違い、日本はおよそ47倍と推計される。欧米と日本を含む主要6カ国の最新調査から、経営トップと一般従業員の給与格差を可視化した。</p>
+
+    <div class="waffle-card">
+      <div class="tabs" id="tabs" role="group" aria-label="国を選択"></div>
+      <div class="readout">
+        <p class="big" id="ro-big" aria-live="polite"></p>
+        <p class="days" id="ro-days"></p>
+      </div>
+      <p class="readout-sub" id="ro-sub"></p>
+      <div class="field" aria-hidden="true">
+        <div class="fg">
+          <span class="fg-label">働き手 1人分</span>
+          <div class="grid-sq"><span class="sq worker"></span></div>
+        </div>
+        <div class="fg fg-ceo">
+          <span class="fg-label" id="fg-ceo-label">CEO 1人分</span>
+          <div class="grid-sq" id="ceo-field"></div>
+        </div>
+      </div>
+      <p class="field-caption">1マス = その国の平均的な働き手の年収1年分。</p>
+      <p class="waffle-note" id="ro-note"></p>
+    </div>
+  </header>
+
+  <section class="block" id="sec-compare">
+    <div class="sec-head">
+      <span class="kanji">比較</span>
+      <h2>格差は、国によってこれだけ違う</h2>
+      <p class="desc">各国でもっとも広く引用される調査の「格差倍率」を並べた。米国とカナダが突出し、英仏が続き、日独は比較的小さい。ただし調査ごとに「CEOの範囲」と「比べる相手」が異なる点に注意(各バーの算式と下部の注記を参照)。</p>
+    </div>
+    <figure class="chart">
+      <div class="plot" id="chart-ratio" role="img" aria-label="国別のCEOと従業員の給与格差倍率。米国312倍、カナダ248倍、英国122倍、フランス117倍、日本約47倍、ドイツ42倍。"></div>
+      <figcaption>米国はイーロン・マスク氏(テスラ)を除いた平均。含めると5,387倍。日本は当サイトの試算値(注記参照)。</figcaption>
+    </figure>
+  </section>
+
+  <section class="block" id="sec-days">
+    <div class="sec-head">
+      <span class="kanji">換算</span>
+      <h2>働き手の1年分を、CEOは何日で稼ぐか</h2>
+      <p class="desc">上の倍率を「日数」に換算すると、格差は体感しやすくなる。米国とカナダのCEOは、年明けの1月2日には平均的な働き手の年収を稼ぎ終えている計算になる。</p>
+    </div>
+    <figure class="chart">
+      <div class="plot" id="chart-days" role="img" aria-label="CEOが働き手の年収1年分を稼ぐのにかかる日数。米国1.2日、カナダ1.5日、英国3.0日、フランス3.1日、日本7.8日、ドイツ8.7日。"></div>
+      <figcaption>365日均等に稼ぐと仮定した単純計算。カナダの調査元CCPAも「1月2日午前9時23分に平均年収に到達」と試算している。</figcaption>
+    </figure>
+  </section>
+
+  <section class="block" id="sec-trend">
+    <div class="sec-head">
+      <span class="kanji">推移</span>
+      <h2>米国で開いた、50年の距離</h2>
+      <p class="desc">1965年の米国では、大企業CEOの報酬は典型的な労働者の21倍だった。格差はITバブル期の2000年に398倍まで急拡大し、コロナ後の株高だった2021年には399倍と過去最高を記録。足元でも約280倍と、50年前の13倍以上の水準にある。</p>
+    </div>
+    <figure class="chart">
+      <div class="plot" id="chart-epi" role="img" aria-label="米国のCEO対労働者報酬倍率の推移。1965年21倍、1978年31倍、1989年61倍、2000年398倍、2020年351倍、2021年399倍、2022年344倍、2023年290倍、2024年281倍。"></div>
+      <figcaption>出典: Economic Policy Institute(EPI)。大手350社CEOの実現報酬(ストックオプション行使益等を含む)÷ 主要産業の典型的労働者の報酬。</figcaption>
+    </figure>
+  </section>
+
+  <section class="block" id="sec-level">
+    <div class="sec-head">
+      <span class="kanji">水準</span>
+      <h2>報酬そのものは、いくらか</h2>
+      <p class="desc">倍率だけでなく金額でも、日本と米欧の距離は大きい。売上高等1兆円以上の大企業で比べると、日本のCEO総報酬の中央値は米国の約7分の1にとどまる。</p>
+    </div>
+    <figure class="chart">
+      <div class="plot" id="chart-pay" role="img" aria-label="大企業CEOの総報酬中央値。米国19.9億円、ドイツ8.7億円、英国8.2億円、フランス8.2億円、日本2.8億円。"></div>
+      <figcaption>出典: WTW「日米欧CEO報酬比較」2024年調査(2023年度・円換算)。売上高等1兆円以上企業のCEO総報酬中央値。日本は2024年度に3.0億円へ増加(前年比+7.2%)。</figcaption>
+    </figure>
+  </section>
+
+  <section class="block" id="sec-japan">
+    <div class="sec-head">
+      <span class="kanji">日本</span>
+      <h2>日本の現在地</h2>
+      <p class="desc">日本の格差は米欧より小さいが、方向としては拡大が続く。役員報酬1億円以上の開示者は過去最多を更新し、CEO報酬に占める業績連動部分(賞与+株式報酬)は約3分の2まで上昇。報酬の設計は米欧型に近づきつつある。</p>
+    </div>
+    <div class="tiles">
+      <div class="tile">
+        <p class="t-label">役員報酬1億円以上の開示</p>
+        <p class="t-value">1,120<small>人</small></p>
+        <p class="t-note">509社・2023年度。社数/人数とも過去最多(東京商工リサーチ)。</p>
+      </div>
+      <div class="tile">
+        <p class="t-label">役員平均報酬と従業員給与の差(中央値)</p>
+        <p class="t-value">10.8<small>倍</small></p>
+        <p class="t-note">1億円以上を開示した上場企業(東京商工リサーチ・2023年度)。</p>
+      </div>
+      <div class="tile">
+        <p class="t-label">社内格差の最大例(2025年3月期)</p>
+        <p class="t-value">71.9<small>倍</small></p>
+        <p class="t-note">トヨタ自動車。役員平均7億650万円 ÷ 従業員平均983万円(東洋経済オンライン)。</p>
+      </div>
+      <div class="tile">
+        <p class="t-label">大企業CEO総報酬の中央値</p>
+        <p class="t-value">3.0<small>億円</small></p>
+        <p class="t-note">2024年度・前年比+7.2%。変動報酬が約3分の2を占める(WTW)。</p>
+      </div>
+    </div>
+    <p class="prose">個別に見れば、日本にも桁外れの例はある。2023年度はセブン&イレブン(米国法人)を率いたジョセフ・M・デピント取締役の報酬77億3,200万円が国内最高で、従業員平均給与との差は944倍に達した。一方、上場企業全体の従業員平均年収は633万7,000円と、2010年度以降の最高を更新している。</p>
+  </section>
+
+  <section class="block" id="sec-sources">
+    <div class="sec-head">
+      <span class="kanji">出典</span>
+      <h2>データと注記</h2>
+      <p class="desc">このページの数値は、いずれも各国で定期公表されている調査に基づく(日本の倍率のみ当サイト試算)。チャートの元データは下表のとおり。</p>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="data">
+        <caption>主要国のCEO・従業員給与格差 一覧</caption>
+        <thead>
+          <tr><th>国</th><th>倍率</th><th>算式(CEO側 ÷ 従業員側)</th><th>出典</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>米国</td><td class="r">312倍</td>
+            <td>S&amp;P500のCEO平均報酬(2,280万ドル・2025年)÷ 米国労働者の賃金中央値。マスク氏を含めると平均5,387倍。</td>
+            <td class="src"><a href="https://aflcio.org/paywatch" target="_blank" rel="noopener">AFL-CIO Executive Paywatch 2026</a></td>
+          </tr>
+          <tr>
+            <td>米国(長期系列)</td><td class="r">281倍</td>
+            <td>大手350社CEOの実現報酬 ÷ 典型的労働者の報酬(2024年)。</td>
+            <td class="src"><a href="https://www.epi.org/publication/ceo-pay/" target="_blank" rel="noopener">Economic Policy Institute</a></td>
+          </tr>
+          <tr>
+            <td>カナダ</td><td class="r">248倍</td>
+            <td>報酬上位100人のCEO平均(1,620万カナダドル・2024年)÷ 全国平均賃金(65,548カナダドル)。</td>
+            <td class="src"><a href="https://www.policyalternatives.ca/news-research/living-the-high-life-a-record-breaking-year-for-ceo-pay-in-canada/" target="_blank" rel="noopener">CCPA(カナダ政策代替センター)</a></td>
+          </tr>
+          <tr>
+            <td>英国</td><td class="r">122倍</td>
+            <td>FTSE100のCEO報酬中央値(458万ポンド・2024/25年度)÷ 英フルタイム労働者の賃金中央値。</td>
+            <td class="src"><a href="https://highpaycentre.org/ceo-pay-in-the-ftse-100-reaches-record-high-for-the-third-year-in-a-row/" target="_blank" rel="noopener">High Pay Centre</a></td>
+          </tr>
+          <tr>
+            <td>フランス</td><td class="r">117倍</td>
+            <td>CAC40のCEO平均報酬 ÷ 自社従業員の平均賃金(2023年。2022年は130倍)。</td>
+            <td class="src"><a href="https://www.oxfamfrance.org/communiques-de-presse/le-6-janvier-a-16h49-les-pdg-du-cac-40-ont-deja-gagne-le-salaire-moyen-de-leurs-entreprises/" target="_blank" rel="noopener">Oxfam France</a></td>
+          </tr>
+          <tr>
+            <td>日本(試算)</td><td class="r">約47倍</td>
+            <td>時価総額上位企業のCEO総報酬中央値(3.0億円・2024年度、WTW)÷ 上場企業の従業員平均年収(633.7万円・2023年度、東京商工リサーチ)。</td>
+            <td class="src"><a href="https://www.wtwco.com/ja-jp/news/2025/08/2025-report-for-the-ceo-pay-landscape-in-japan-the-united-states-and-europe" target="_blank" rel="noopener">WTW</a> / <a href="https://www.tsr-net.co.jp/data/detail/1198996_1527.html" target="_blank" rel="noopener">東京商工リサーチ</a></td>
+          </tr>
+          <tr>
+            <td>日本(役員ベース)</td><td class="r">10.8倍</td>
+            <td>役員報酬1億円以上を開示した上場企業の、役員平均報酬 ÷ 自社従業員平均給与の中央値(2023年度)。</td>
+            <td class="src"><a href="https://www.tsr-net.co.jp/data/detail/1198996_1527.html" target="_blank" rel="noopener">東京商工リサーチ</a></td>
+          </tr>
+          <tr>
+            <td>ドイツ</td><td class="r">42倍</td>
+            <td>DAX40のCEO平均報酬(614万ユーロ・2025年度)÷ 自社従業員の平均賃金。</td>
+            <td class="src"><a href="https://www.tum.de/en/news-and-events/all-news/press-releases/details/lower-compensation-of-dax-executives" target="_blank" rel="noopener">DSW / ミュンヘン工科大学</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <details class="mini">
+      <summary>米国の推移(EPI)の元データを見る</summary>
+      <table>
+        <thead><tr><th>年</th><th>倍率</th></tr></thead>
+        <tbody id="epi-table"></tbody>
+      </table>
+    </details>
+
+    <ol class="notes">
+      <li><strong>倍率の横並びは目安。</strong>調査ごとに「平均か中央値か」「比較相手が全国の労働者か自社従業員か」「株式報酬を付与時価値で見るか実現益で見るか」が異なるため、国どうしの厳密な比較はできない。</li>
+      <li><strong>日本の「約47倍」は当サイトの試算。</strong>分子(WTW調査・時価総額上位企業のCEO総報酬中央値3.0億円)と分母(東京商工リサーチ集計・上場企業従業員の平均年収633.7万円)の出典・対象範囲が異なる参考値。</li>
+      <li>「何日で稼ぐか」は倍率から365日均等と仮定した単純換算。</li>
+      <li>WTWの報酬額は円換算値のため、為替レートの影響を受ける。対象は日米英独仏の売上高等1兆円以上企業(米はFortune500から389社、日本は時価総額上位100社から82社など)。</li>
+      <li>EPIの系列は「実現報酬」(ストックオプション行使益・株式権利確定分を含む)ベース。付与時価値ベースでは水準がやや低くなる。</li>
+      <li>米AFL-CIOの倍率は、S&amp;P500のCEO平均報酬を米国の労働者賃金中央値で割ったもので、各社が開示する「ペイ・レシオ」(自社従業員中央値との比)の平均とは異なる。</li>
+    </ol>
+
+    <ul class="sources">
+      <li><a href="https://aflcio.org/press/releases/afl-cio-report-shows-top-ceos-made-312-times-workers-pay-2025" target="_blank" rel="noopener">AFL-CIO: Top CEOs Made 312 Times Workers' Pay in 2025</a></li>
+      <li><a href="https://www.epi.org/publication/ceo-pay/" target="_blank" rel="noopener">EPI: CEO Pay(長期データ)</a></li>
+      <li><a href="https://highpaycentre.org/ceo-pay-in-the-ftse-100-reaches-record-high-for-the-third-year-in-a-row/" target="_blank" rel="noopener">High Pay Centre: Analysis of UK CEO Pay 2025</a></li>
+      <li><a href="https://www.oxfamfrance.org/communiques-de-presse/le-6-janvier-a-16h49-les-pdg-du-cac-40-ont-deja-gagne-le-salaire-moyen-de-leurs-entreprises/" target="_blank" rel="noopener">Oxfam France: CAC40のCEO報酬分析</a></li>
+      <li><a href="https://www.tum.de/en/news-and-events/all-news/press-releases/details/lower-compensation-of-dax-executives" target="_blank" rel="noopener">TUM/DSW: DAX役員報酬調査</a></li>
+      <li><a href="https://www.policyalternatives.ca/news-research/living-the-high-life-a-record-breaking-year-for-ceo-pay-in-canada/" target="_blank" rel="noopener">CCPA: カナダCEO報酬レポート</a></li>
+      <li><a href="https://www.wtwco.com/ja-jp/news/2025/08/2025-report-for-the-ceo-pay-landscape-in-japan-the-united-states-and-europe" target="_blank" rel="noopener">WTW: 日米欧CEO報酬比較 2025年調査</a></li>
+      <li><a href="https://www.tsr-net.co.jp/data/detail/1198996_1527.html" target="_blank" rel="noopener">東京商工リサーチ: 役員報酬1億円以上の開示調査</a></li>
+      <li><a href="https://toyokeizai.net/articles/-/925918" target="_blank" rel="noopener">東洋経済オンライン: 社員と役員の年収格差ランキング</a></li>
+    </ul>
+  </section>
+
+  <footer class="site">
+    <p>各国の公開調査をもとに作成した可視化ページです。調査により対象・手法が異なるため、倍率の直接比較は目安としてご覧ください。<br>最終更新: 2026年8月16日</p>
+  </footer>
+
+</div>
+
+<div id="tt" role="presentation"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- data ---------------- */
+  var COUNTRIES = [
+    { id: "us", name: "米国", flag: "🇺🇸", ratio: 312, approx: false,
+      badge: "S&P500平均 ÷ 全国中央値 · AFL-CIO 2025",
+      ceo: "S&P500のCEO平均報酬(2,280万ドル)", worker: "米国労働者の賃金中央値",
+      study: "AFL-CIO Executive Paywatch(2025年・マスク氏除く)",
+      note: "※ テスラのマスク氏の報酬パッケージを含めると、平均5,387倍。" },
+    { id: "ca", name: "カナダ", flag: "🇨🇦", ratio: 248, approx: false,
+      badge: "上位100人平均 ÷ 全国平均 · CCPA 2024",
+      ceo: "報酬上位100人のCEO平均(1,620万加ドル)", worker: "カナダの平均賃金(65,548加ドル)",
+      study: "CCPA(2024年)",
+      note: "調査元の試算では、1月2日午前9時23分に平均的な働き手の年収へ到達。" },
+    { id: "uk", name: "英国", flag: "🇬🇧", ratio: 122, approx: false,
+      badge: "FTSE100中央値 ÷ 全国中央値 · HPC 2024/25",
+      ceo: "FTSE100のCEO報酬中央値(458万ポンド)", worker: "英フルタイム労働者の賃金中央値",
+      study: "High Pay Centre(2024/25年度)",
+      note: "中央値どうしの比較。CEO報酬の中央値は3年連続で過去最高。" },
+    { id: "fr", name: "フランス", flag: "🇫🇷", ratio: 117, approx: false,
+      badge: "CAC40平均 ÷ 自社従業員平均 · Oxfam 2023",
+      ceo: "CAC40のCEO平均報酬", worker: "自社従業員の平均賃金",
+      study: "Oxfam France(2023年)",
+      note: "2022年は130倍。個社ではテレパフォーマンス社の1,453倍という例も。" },
+    { id: "jp", name: "日本", flag: "🇯🇵", ratio: 47, approx: true,
+      badge: "CEO中央値 ÷ 上場企業平均 · WTW/TSRから試算 2024年度",
+      ceo: "時価総額上位企業のCEO総報酬中央値(3.0億円)", worker: "上場企業の従業員平均年収(633.7万円)",
+      study: "WTW・東京商工リサーチのデータから当サイト試算(2024年度)",
+      note: "※ 分子と分母の出典が異なる試算値。役員報酬1億円以上を開示した企業に限ると、役員と従業員の差の中央値は10.8倍。" },
+    { id: "de", name: "ドイツ", flag: "🇩🇪", ratio: 42, approx: false,
+      badge: "DAX40平均 ÷ 自社従業員平均 · DSW/TUM 2025年度",
+      ceo: "DAX40のCEO平均報酬(614万ユーロ)", worker: "自社従業員の平均賃金",
+      study: "DSW/ミュンヘン工科大学(2025年度)",
+      note: "個社ではアディダスの106倍からジーメンス・エナジーの13倍まで幅がある。" }
+  ];
+
+  var EPI = [[1965, 21], [1978, 31], [1989, 61], [2000, 398], [2020, 351], [2021, 399], [2022, 344], [2023, 290], [2024, 281]];
+
+  var PAY = [
+    { name: "米国", v: 19.9 }, { name: "ドイツ", v: 8.7 }, { name: "英国", v: 8.2 },
+    { name: "フランス", v: 8.2 }, { name: "日本", v: 2.8 }
+  ];
+
+  /* ---------------- helpers ---------------- */
+  var NS = "http://www.w3.org/2000/svg";
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, cls, anchor, size, weight) {
+    var t = el("text", { x: x, y: y, "class": cls || "t-ink" }, parent);
+    if (anchor) t.setAttribute("text-anchor", anchor);
+    t.setAttribute("font-size", size || 12);
+    if (weight) t.setAttribute("font-weight", weight);
+    t.textContent = s;
+    return t;
+  }
+  function barPath(x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w, h / 2));
+    return "M" + x + "," + y + " h" + (w - r) +
+      " a" + r + "," + r + " 0 0 1 " + r + "," + r +
+      " v" + (h - 2 * r) +
+      " a" + r + "," + r + " 0 0 1 " + (-r) + "," + r +
+      " h" + (-(w - r)) + " z";
+  }
+
+  /* tooltip */
+  var tt = document.getElementById("tt");
+  function ttLine(s, cls) {
+    var d = document.createElement("div");
+    if (cls) d.className = cls;
+    d.textContent = s;
+    tt.appendChild(d);
+  }
+  function showTT(lines, ev) {
+    tt.textContent = "";
+    lines.forEach(function (l) { ttLine(l[0], l[1]); });
+    tt.style.visibility = "visible";
+    moveTT(ev);
+  }
+  function moveTT(ev) {
+    var pad = 14, w = tt.offsetWidth, h = tt.offsetHeight;
+    var x = ev.clientX + pad, y = ev.clientY + pad;
+    if (x + w > window.innerWidth - 8) x = ev.clientX - w - pad;
+    if (y + h > window.innerHeight - 8) y = ev.clientY - h - pad;
+    tt.style.left = x + "px";
+    tt.style.top = y + "px";
+  }
+  function hideTT() { tt.style.visibility = "hidden"; }
+
+  /* ---------------- waffle hero ---------------- */
+  var tabsBox = document.getElementById("tabs");
+  var roBig = document.getElementById("ro-big");
+  var roDays = document.getElementById("ro-days");
+  var roSub = document.getElementById("ro-sub");
+  var roNote = document.getElementById("ro-note");
+  var ceoField = document.getElementById("ceo-field");
+  var current = "us";
+
+  COUNTRIES.forEach(function (c) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "tab";
+    b.textContent = c.flag + " " + c.name;
+    b.setAttribute("aria-pressed", c.id === current ? "true" : "false");
+    b.addEventListener("click", function () { selectCountry(c.id); });
+    tabsBox.appendChild(b);
+    c._tab = b;
+  });
+
+  function dayInfo(ratio) {
+    var days = 365 / ratio;
+    var d = Math.floor(days) + 1;
+    var label = days < 10 ? (Math.round(days * 10) / 10).toFixed(1) : Math.round(days);
+    return { days: days, dayLabel: label, date: "1月" + d + "日" };
+  }
+
+  function selectCountry(id) {
+    current = id;
+    var c = COUNTRIES.filter(function (x) { return x.id === id; })[0];
+    COUNTRIES.forEach(function (x) { x._tab.setAttribute("aria-pressed", x.id === id ? "true" : "false"); });
+
+    roBig.textContent = "";
+    var strong = document.createElement("span");
+    strong.textContent = (c.approx ? "約" : "") + c.ratio;
+    var small = document.createElement("small");
+    small.textContent = "人分";
+    roBig.appendChild(strong);
+    roBig.appendChild(small);
+
+    var di = dayInfo(c.ratio);
+    roDays.textContent = "1年分を約" + di.dayLabel + "日で稼ぐ計算(" + di.date + "ごろ)";
+    roSub.textContent = c.ceo + " は、" + c.worker + " の" + (c.approx ? "約" : "") + c.ratio + "倍 — " + c.study;
+    roNote.textContent = c.note || "";
+    document.getElementById("fg-ceo-label").textContent = c.name + "のCEO 1人分 = " + (c.approx ? "約" : "") + c.ratio + "マス";
+
+    ceoField.textContent = "";
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < c.ratio; i++) {
+      var s = document.createElement("span");
+      s.className = "sq anim";
+      s.style.setProperty("--d", Math.min(i * 1.5, 450) + "ms");
+      frag.appendChild(s);
+    }
+    ceoField.appendChild(frag);
+  }
+
+  /* ---------------- chart: ratio bars ---------------- */
+  function renderRatioBars() {
+    var box = document.getElementById("chart-ratio");
+    box.textContent = "";
+    var W = box.clientWidth || 600;
+    var M = { l: 2, r: 92, t: 6, b: 26 };
+    var rowH = 76, barH = 18;
+    var H = M.t + COUNTRIES.length * rowH + M.b;
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H }, box);
+    svg.style.height = H + "px";
+    var plotW = W - M.l - M.r;
+    var maxV = 330;
+    function sx(v) { return M.l + v / maxV * plotW; }
+
+    [0, 100, 200, 300].forEach(function (v) {
+      el("line", { x1: sx(v), y1: M.t, x2: sx(v), y2: H - M.b, "class": v === 0 ? "svg-axis" : "svg-grid" }, svg);
+      txt(svg, sx(v), H - 8, v === 300 ? "300倍" : String(v), "t-muted num", v === 0 ? "start" : "middle", 11);
+    });
+
+    COUNTRIES.forEach(function (c, i) {
+      var y0 = M.t + i * rowH;
+      var g = el("g", { "class": "bar-row", tabindex: "0", role: "img",
+        "aria-label": c.name + " " + (c.approx ? "約" : "") + c.ratio + "倍(" + c.study + ")" }, svg);
+      txt(g, M.l + 2, y0 + 16, c.flag + " " + c.name, "t-ink", "start", 13.5, 700);
+      txt(g, M.l + 2, y0 + 33, c.badge, "t-muted", "start", W < 520 ? 10 : 11);
+      var w = sx(c.ratio) - M.l;
+      el("path", { d: barPath(M.l, y0 + 42, w, barH, 4), "class": "svg-bar" }, g);
+      txt(g, sx(c.ratio) + 8, y0 + 56, (c.approx ? "約" : "") + c.ratio + "倍" + (c.approx ? " ※" : ""), "t-ink num", "start", 14.5, 700);
+      el("rect", { x: 0, y: y0, width: W, height: rowH, "class": "hit" }, g);
+
+      function tip(ev) {
+        showTT([
+          [c.flag + " " + c.name, "tt-t"],
+          [(c.approx ? "約" : "") + c.ratio + "倍", "tt-v"],
+          ["CEO側: " + c.ceo, "tt-s"],
+          ["比較相手: " + c.worker, "tt-s"],
+          ["出典: " + c.study, "tt-m"]
+        ], ev);
+        g.classList.add("row-hover");
+      }
+      g.addEventListener("pointermove", tip);
+      g.addEventListener("pointerleave", function () { hideTT(); g.classList.remove("row-hover"); });
+      g.addEventListener("focus", function () {
+        var r = g.getBoundingClientRect();
+        tip({ clientX: r.left + 120, clientY: r.top + 30 });
+      });
+      g.addEventListener("blur", function () { hideTT(); g.classList.remove("row-hover"); });
+    });
+  }
+
+  /* ---------------- chart: days dot plot ---------------- */
+  function renderDays() {
+    var box = document.getElementById("chart-days");
+    box.textContent = "";
+    var rows = COUNTRIES.slice().sort(function (a, b) { return (365 / b.ratio) - (365 / a.ratio); }).reverse();
+    var W = box.clientWidth || 600;
+    var labelW = Math.min(96, Math.max(76, W * 0.13));
+    var M = { l: labelW, r: 20, t: 10, b: 28 };
+    var rowH = 46;
+    var H = M.t + rows.length * rowH + M.b;
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H }, box);
+    svg.style.height = H + "px";
+    var plotW = W - M.l - M.r;
+    var maxD = 11.2;
+    function sx(v) { return M.l + v / maxD * plotW; }
+
+    [0, 2, 4, 6, 8, 10].forEach(function (v) {
+      el("line", { x1: sx(v), y1: M.t, x2: sx(v), y2: H - M.b, "class": v === 0 ? "svg-axis" : "svg-grid" }, svg);
+      txt(svg, sx(v), H - 8, v === 10 ? "10日" : String(v), "t-muted num", v === 0 ? "start" : "middle", 11);
+    });
+
+    rows.forEach(function (c, i) {
+      var yc = M.t + i * rowH + rowH / 2;
+      var di = dayInfo(c.ratio);
+      var x = sx(di.days);
+      var g = el("g", { "class": "bar-row", tabindex: "0", role: "img",
+        "aria-label": c.name + " 約" + di.dayLabel + "日(" + di.date + "ごろ)" }, svg);
+      txt(g, M.l - 12, yc + 4, c.name, "t-ink", "end", 13, 600);
+      el("line", { x1: M.l, y1: yc, x2: x, y2: yc, "class": "svg-stick" }, g);
+      el("circle", { cx: x, cy: yc, r: 5, "class": "svg-dot" }, g);
+      var label = W < 640
+        ? "約" + di.dayLabel + "日" + (c.approx ? "※" : "")
+        : "約" + di.dayLabel + "日(" + di.date + "ごろ)" + (c.approx ? " ※試算" : "");
+      var est = 0;
+      for (var k = 0; k < label.length; k++) est += label.charCodeAt(k) > 255 ? 12.5 : 7;
+      var fitRight = x + 12 + est < W - 4;
+      if (fitRight) {
+        txt(g, x + 12, yc + 4, label, "t-sub", "start", 12.5);
+      } else {
+        txt(g, x - 10, yc - 9, label, "t-sub", "end", 12.5);
+      }
+      el("rect", { x: 0, y: yc - rowH / 2, width: W, height: rowH, "class": "hit" }, g);
+
+      function tip(ev) {
+        showTT([
+          [c.flag + " " + c.name, "tt-t"],
+          ["約" + di.dayLabel + "日", "tt-v"],
+          ["働き手の年収1年分を、" + di.date + "ごろに稼ぎ終える計算", "tt-s"],
+          ["倍率 " + (c.approx ? "約" : "") + c.ratio + "倍から換算", "tt-m"]
+        ], ev);
+      }
+      g.addEventListener("pointermove", tip);
+      g.addEventListener("pointerleave", hideTT);
+      g.addEventListener("focus", function () {
+        var r = g.getBoundingClientRect();
+        tip({ clientX: r.left + 120, clientY: r.top + 20 });
+      });
+      g.addEventListener("blur", hideTT);
+    });
+  }
+
+  /* ---------------- chart: EPI line ---------------- */
+  function renderEpi() {
+    var box = document.getElementById("chart-epi");
+    box.textContent = "";
+    var W = box.clientWidth || 600;
+    var H = Math.max(280, Math.min(380, W * 0.42));
+    var M = { l: 46, r: 64, t: 30, b: 32 };
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H }, box);
+    svg.style.height = H + "px";
+    var x0 = 1962, x1 = 2027, y1 = 430;
+    function sx(yr) { return M.l + (yr - x0) / (x1 - x0) * (W - M.l - M.r); }
+    function sy(v) { return H - M.b - v / y1 * (H - M.t - M.b); }
+
+    [100, 200, 300, 400].forEach(function (v) {
+      el("line", { x1: M.l, y1: sy(v), x2: W - M.r, y2: sy(v), "class": "svg-grid" }, svg);
+      txt(svg, M.l - 8, sy(v) + 4, v === 400 ? "400倍" : String(v), "t-muted num", "end", 11);
+    });
+    el("line", { x1: M.l, y1: sy(0), x2: W - M.r, y2: sy(0), "class": "svg-axis" }, svg);
+    for (var yr = 1970; yr <= 2020; yr += 10) {
+      txt(svg, sx(yr), H - 10, String(yr), "t-muted num", "middle", 11);
+    }
+
+    var pts = EPI.map(function (p) { return [sx(p[0]), sy(p[1])]; });
+    var dLine = pts.map(function (p, i) { return (i ? "L" : "M") + p[0] + "," + p[1]; }).join("");
+    var dArea = dLine + "L" + pts[pts.length - 1][0] + "," + sy(0) + "L" + pts[0][0] + "," + sy(0) + "z";
+    el("path", { d: dArea, "class": "svg-wash" }, svg);
+    el("path", { d: dLine, "class": "svg-line" }, svg);
+    var dots = EPI.map(function (p) {
+      return el("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 4.5, "class": "svg-dot" }, svg);
+    });
+
+    txt(svg, sx(1965), sy(21) - 12, "21倍", "t-sub num", "middle", 12, 600);
+    txt(svg, sx(2000) - 8, sy(398) - 12, "398倍", "t-sub num", "end", 12, 600);
+    txt(svg, sx(2021) + 2, sy(399) - 14, "399倍(過去最高)", "t-sub num", "middle", 12, 600);
+    txt(svg, sx(2024) + 10, sy(281) + 4, "281倍", "t-ink num", "start", 13, 700);
+
+    var cross = el("line", { x1: 0, y1: M.t, x2: 0, y2: H - M.b, "class": "crosshair", visibility: "hidden" }, svg);
+    var overlay = el("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b, "class": "hit" }, svg);
+    overlay.addEventListener("pointermove", function (ev) {
+      var r = svg.getBoundingClientRect();
+      var px = ev.clientX - r.left;
+      var best = 0, bd = Infinity;
+      EPI.forEach(function (p, i) {
+        var d = Math.abs(sx(p[0]) - px);
+        if (d < bd) { bd = d; best = i; }
+      });
+      var p = EPI[best];
+      cross.setAttribute("x1", sx(p[0]));
+      cross.setAttribute("x2", sx(p[0]));
+      cross.setAttribute("visibility", "visible");
+      dots.forEach(function (d, i) { d.setAttribute("r", i === best ? 6.5 : 4.5); });
+      showTT([[p[0] + "年", "tt-t"], [p[1] + "倍", "tt-v"], ["典型的労働者の報酬に対する大手350社CEOの実現報酬", "tt-m"]], ev);
+    });
+    overlay.addEventListener("pointerleave", function () {
+      cross.setAttribute("visibility", "hidden");
+      dots.forEach(function (d) { d.setAttribute("r", 4.5); });
+      hideTT();
+    });
+  }
+
+  /* ---------------- chart: pay level bars ---------------- */
+  function renderPay() {
+    var box = document.getElementById("chart-pay");
+    box.textContent = "";
+    var W = box.clientWidth || 600;
+    var labelW = Math.min(96, Math.max(76, W * 0.13));
+    var M = { l: labelW, r: 78, t: 8, b: 26 };
+    var rowH = 46, barH = 18;
+    var H = M.t + PAY.length * rowH + M.b;
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H }, box);
+    svg.style.height = H + "px";
+    var plotW = W - M.l - M.r;
+    var maxV = 21;
+    function sx(v) { return M.l + v / maxV * plotW; }
+
+    [0, 5, 10, 15, 20].forEach(function (v) {
+      el("line", { x1: sx(v), y1: M.t, x2: sx(v), y2: H - M.b, "class": v === 0 ? "svg-axis" : "svg-grid" }, svg);
+      txt(svg, sx(v), H - 8, v === 20 ? "20億円" : String(v), "t-muted num", v === 0 ? "start" : "middle", 11);
+    });
+
+    PAY.forEach(function (c, i) {
+      var y0 = M.t + i * rowH;
+      var g = el("g", { "class": "bar-row", tabindex: "0", role: "img",
+        "aria-label": c.name + " " + c.v + "億円" }, svg);
+      txt(g, M.l - 12, y0 + rowH / 2 + 4, c.name, "t-ink", "end", 13, 600);
+      var w = sx(c.v) - M.l;
+      el("path", { d: barPath(M.l, y0 + (rowH - barH) / 2, w, barH, 4), "class": "svg-bar" }, g);
+      txt(g, sx(c.v) + 8, y0 + rowH / 2 + 5, c.v + "億円", "t-ink num", "start", 13.5, 700);
+      el("rect", { x: 0, y: y0, width: W, height: rowH, "class": "hit" }, g);
+
+      function tip(ev) {
+        showTT([
+          [c.name, "tt-t"],
+          [c.v + "億円", "tt-v"],
+          ["売上高等1兆円以上企業のCEO総報酬中央値(2023年度・円換算)", "tt-m"]
+        ], ev);
+        g.classList.add("row-hover");
+      }
+      g.addEventListener("pointermove", tip);
+      g.addEventListener("pointerleave", function () { hideTT(); g.classList.remove("row-hover"); });
+      g.addEventListener("focus", function () {
+        var r = g.getBoundingClientRect();
+        tip({ clientX: r.left + 120, clientY: r.top + 20 });
+      });
+      g.addEventListener("blur", function () { hideTT(); g.classList.remove("row-hover"); });
+    });
+  }
+
+  /* ---------------- EPI table (table view) ---------------- */
+  (function () {
+    var tb = document.getElementById("epi-table");
+    EPI.forEach(function (p) {
+      var tr = document.createElement("tr");
+      var td1 = document.createElement("td");
+      td1.textContent = p[0] + "年";
+      var td2 = document.createElement("td");
+      td2.textContent = p[1] + "倍";
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      tb.appendChild(tr);
+    });
+  })();
+
+  /* ---------------- boot & resize ---------------- */
+  function renderAll() {
+    renderRatioBars();
+    renderDays();
+    renderEpi();
+    renderPay();
+  }
+  selectCountry(current);
+  renderAll();
+
+  var rt;
+  window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(renderAll, 160);
+  });
+})();
+</script>
+<!-- ARTIFACT-BODY-END -->
+</body>
+</html>
