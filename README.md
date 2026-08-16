@@ -45,4 +45,8 @@ Source を「Deploy from a branch」、Branch を `main` / `/ (root)` に設定�
 
 `index.html` 冒頭の `<script>` 内にあるデータ配列(`COUNTRIES` / `EPI` / `PAY`)を書き換えれば、チャートに反映されます。あわせて「データと注記」セクションの表と最終更新日も更新してください。
 
+## 制作について
+
+このサイトは、Anthropic の AI モデル **Claude Fable 5**([Claude Code](https://claude.com/claude-code))を使って作成しました。データ収集(各国調査の検索・確認)、デザイン、実装、GitHub Pages への公開までを Claude Fable 5 が行っています。
+
 最終更新: 2026年8月16日
